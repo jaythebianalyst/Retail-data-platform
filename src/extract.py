@@ -1,13 +1,16 @@
 
 import pandas as pd
+from sqlalchemy import text
 
 from src.db import get_engine
 
 
-def extract_table(table_name):
+def extract_table(table_name, last_updated_at=None):
     """
-    Extract records from an approved table in the shop schema
-    and return them as a pandas DataFrame.
+    Extract records from an approved table in the shop schema.
+
+    If a watermark exists, retrieve only records updated
+    since that timestamp.
     """
 
     allowed_tables = [
@@ -25,10 +28,21 @@ def extract_table(table_name):
 
     query = f'SELECT * FROM shop."{table_name}"'
 
+    params = {}
+
+    if last_updated_at is not None:
+        query += " WHERE updated_at >= :last_updated_at"
+        params["last_updated_at"] = last_updated_at
+
     engine = get_engine()
 
     try:
-        dataframe = pd.read_sql_query(query, engine)
+        dataframe = pd.read_sql_query(
+            text(query),
+            engine,
+            params=params
+        )
+
         return dataframe
 
     finally:
