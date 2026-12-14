@@ -1,4 +1,4 @@
-psycopg[binary]
 pandas
 python-dotenv
 sqlalchemy
+dbt-postgres
