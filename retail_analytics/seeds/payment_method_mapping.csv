@@ -1,0 +1,6 @@
+payment_method,payment_category,description
+bank_transfer,Bank Payment,Payment made through bank transfer
+card,Card Payment,Payment made using a debit or credit card
+pay_on_delivery,Offline Payment,Payment made when the order is delivered
+ussd,Mobile Banking,Payment made through USSD banking
+wallet,Digital Wallet,Payment made using a digital wallet

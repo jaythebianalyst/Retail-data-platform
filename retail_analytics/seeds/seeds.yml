@@ -1,0 +1,21 @@
+version: 2
+
+seeds:
+  - name: payment_method_mapping
+    description: "Mapping of payment methods to their business categories."
+    columns:
+      - name: payment_method
+        description: "Unique payment method identifier."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: payment_category
+        description: "Business category assigned to each payment method."
+        data_tests:
+          - not_null
+
+      - name: description
+        description: "Explanation of each payment method."
+        data_tests:
+          - not_null
