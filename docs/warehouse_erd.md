@@ -243,3 +243,4 @@ The order-item fact table uses incremental processing to avoid rebuilding the en
 | Mapping seeds | 1 |
 | Order-item grain | One row per order item |
 | Payment grain | One row per payment record |
+04
