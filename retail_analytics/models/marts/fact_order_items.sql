@@ -1,10 +1,21 @@
 
-{{ config(materialized='table') }}
+{{ config(
+    materialized='incremental',
+    unique_key='order_item_id',
+    incremental_strategy='delete+insert'
+) }}
 
 WITH order_items AS (
 
     SELECT *
     FROM {{ ref('stg_order_items') }}
+
+    {% if is_incremental() %}
+        WHERE updated_at >= (
+            SELECT COALESCE(MAX(updated_at), '1900-01-01'::timestamp)
+            FROM {{ this }}
+        )
+    {% endif %}
 
 ),
 
@@ -27,6 +38,7 @@ sales AS (
         oi.quantity,
         oi.unit_price,
         oi.discount_pct,
+        oi.updated_at,
 
         oi.quantity * oi.unit_price AS gross_sales,
 
@@ -68,8 +80,8 @@ SELECT
     s.net_sales,
     s.total_cost,
     s.profit,
-
-    s.order_date
+    s.order_date,
+    s.updated_at
 
 FROM sales s
 
