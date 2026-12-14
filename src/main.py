@@ -1,7 +1,7 @@
-
+import pandas as pd
 from datetime import timedelta
 
-from src.extract import extract_table
+from src.extract import extract_table, extract_table_in_chunks
 from src.load import load_table
 from src.watermark import get_watermark, update_watermark
 from src.logger import get_logger
@@ -17,28 +17,81 @@ def process_table(table):
     logger.info("Processing table: %s", table)
 
     # Step 1: Get the previous successful watermark
-    last_updated_at = get_watermark(table)
+    previous_watermark = get_watermark(table)
 
     # Recheck the previous five minutes
+    last_updated_at = previous_watermark
+
     if last_updated_at is not None:
         last_updated_at -= timedelta(minutes=5)
 
-    # Step 2: Extract records
-    dataframe = extract_table(table, last_updated_at)
+    # Step 2: Extract and load order_items in chunks
+    if table == "order_items":
 
-    logger.info(
-        "Records extracted from %s: %s",
-        table,
-        len(dataframe)
-    )
+        total_records = 0
+        latest_timestamp = None
 
-    # Step 3: Load records
-    load_table(dataframe, table)
+        for chunk_number, dataframe in enumerate(
+            extract_table_in_chunks(
+                table,
+                last_updated_at,
+                chunk_size=500
+            ),
+            start=1
+        ):
+
+            logger.info(
+                "Extracted chunk %s from %s: %s records",
+                chunk_number,
+                table,
+                len(dataframe)
+            )
+
+            # Load each chunk
+            load_table(dataframe, table)
+
+            total_records += len(dataframe)
+
+            chunk_timestamp = dataframe["updated_at"].max()
+
+            if pd.notna(chunk_timestamp):
+                if (
+                    latest_timestamp is None
+                    or chunk_timestamp > latest_timestamp
+                ):
+                    latest_timestamp = chunk_timestamp
+
+        logger.info(
+            "Total records extracted from %s: %s",
+            table,
+            total_records
+        )
+
+    # Step 3: Extract and load other tables normally
+    else:
+
+        dataframe = extract_table(table, last_updated_at)
+
+        logger.info(
+            "Records extracted from %s: %s",
+            table,
+            len(dataframe)
+        )
+
+        load_table(dataframe, table)
+
+        if not dataframe.empty:
+            latest_timestamp = dataframe["updated_at"].max()
+        else:
+            latest_timestamp = None
 
     # Step 4: Update watermark after successful loading
-    if not dataframe.empty:
-        latest_timestamp = dataframe["updated_at"].max()
-        update_watermark(table, latest_timestamp)
+    if latest_timestamp is not None:
+        if (
+            previous_watermark is None
+            or latest_timestamp > previous_watermark
+        ):
+            update_watermark(table, latest_timestamp)
 
     logger.info("Successfully completed table: %s", table)
 
@@ -73,3 +126,4 @@ def run_pipeline():
 
 if __name__ == "__main__":
     run_pipeline()
+    

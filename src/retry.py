@@ -1,4 +1,3 @@
-
 import time
 from functools import wraps
 
@@ -29,16 +28,15 @@ def retry_operation(max_attempts=3, delay=5):
                         func.__name__
                     )
 
-                    if attempt < max_attempts:
-                        logger.info(
-                            "Retrying in %s seconds...",
-                            delay
-                        )
-                        time.sleep(delay)
+                    if attempt == max_attempts:
+                        raise
 
-            raise RuntimeError(
-                f"{func.__name__} failed after {max_attempts} attempts"
-            )
+                    logger.info(
+                        "Retrying in %s seconds...",
+                        delay
+                    )
+
+                    time.sleep(delay)
 
         return wrapper
 

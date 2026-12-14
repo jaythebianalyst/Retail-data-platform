@@ -44,7 +44,10 @@ def update_watermark(table_name, last_updated_at):
                         (:table_name, :last_updated_at)
                     ON CONFLICT (table_name)
                     DO UPDATE SET
-                        last_updated_at = EXCLUDED.last_updated_at,
+                        last_updated_at = GREATEST(
+                            etl.load_watermarks.last_updated_at,
+                            EXCLUDED.last_updated_at
+                        ),
                         updated_at = CURRENT_TIMESTAMP
                 """),
                 {
